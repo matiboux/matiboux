@@ -1,0 +1,57 @@
+name: Update Profile Age
+
+on:
+
+  # Run at midnight in Paris on October 20 (22:00 UTC on October 19)
+  schedule:
+    - cron: '0 22 19 10 *'
+
+  # Run on manual triggers
+  workflow_dispatch:
+
+# Set default GITHUB_TOKEN permissions for the workflow
+permissions:
+  contents: read
+
+# Set workflow concurrency rules
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+
+  # Update job
+  update-age:
+    name: Update age
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+
+    # Set GITHUB_TOKEN permissions for the job
+    permissions:
+      contents: write
+
+    steps:
+
+      # Initialization steps
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      # Execution steps
+
+      - name: Update age
+        env:
+          BIRTH_DATE: '2000-10-20'
+        run: |
+          python3 .github/scripts/update_age.py
+
+      - name: Commit and push changes
+        run: |
+          if git diff --quiet -- README.md; then
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md
+          git commit -m 'Update profile age'
+          git push
